@@ -3,92 +3,13 @@ import torch.nn as nn
 from torch.optim import AdamW
 from tqdm import tqdm
 
+import config as cfg
 from dataset import get_dataloaders
 from model import VisionTransformer
-from utils import (
-    calculate_accuracy,
-    get_device,
-    save_checkpoint,
-    set_seed,
-)
+from utils import calculate_accuracy, get_device, save_checkpoint, set_seed
 
-
-# ==============================
-# Hyperparameters
-# ==============================
-
-BATCH_SIZE = 64
-NUM_EPOCHS = 20
-LEARNING_RATE = 3e-4
-WEIGHT_DECAY = 1e-4
-
-CHECKPOINT_PATH = "checkpoints/best_model.pth"
-
-
-# ==============================
-# Setup
-# ==============================
-
-set_seed(42)
-
-device = get_device()
-
-print(f"Using device: {device}")
-
-
-# ==============================
-# Dataset
-# ==============================
-
-train_loader, val_loader, test_loader = get_dataloaders(
-    batch_size=BATCH_SIZE
-)
-
-
-# ==============================
-# Model
-# ==============================
-
-model = VisionTransformer(
-    image_size=32,
-    patch_size=4,
-    in_channels=3,
-    num_classes=10,
-    embed_dim=128,
-    num_layers=4,
-    num_heads=4,
-    mlp_dim=256,
-    dropout=0.1,
-)
-
-model = model.to(device)
-
-
-# ==============================
-# Loss Function
-# ==============================
-
-criterion = nn.CrossEntropyLoss()
-
-
-# ==============================
-# Optimizer
-# ==============================
-
-optimizer = AdamW(
-    model.parameters(),
-    lr=LEARNING_RATE,
-    weight_decay=WEIGHT_DECAY,
-)
-
-
-best_val_acc = 0.0
 
 def train_one_epoch(model, train_loader, criterion, optimizer, device):
-    """
-    Train the model for one epoch.
-    """
-
     model.train()
 
     running_loss = 0.0
@@ -97,25 +18,15 @@ def train_one_epoch(model, train_loader, criterion, optimizer, device):
     progress_bar = tqdm(train_loader, desc="Training", leave=False)
 
     for images, labels in progress_bar:
-        # images: [B, 3, 32, 32]
-        # labels: [B]
-
         images = images.to(device)
         labels = labels.to(device)
 
-        # Clear previous gradients
         optimizer.zero_grad()
 
-        # Forward pass
         logits = model(images)
-        # logits: [B, 10]
-
         loss = criterion(logits, labels)
 
-        # Backpropagation
         loss.backward()
-
-        # Update model weights
         optimizer.step()
 
         acc = calculate_accuracy(logits, labels)
@@ -134,12 +45,9 @@ def train_one_epoch(model, train_loader, criterion, optimizer, device):
     epoch_acc = running_acc / len(train_loader)
 
     return epoch_loss, epoch_acc
-def validate_one_epoch(model, val_loader, criterion, device):
-    """
-    Evaluate the model on the validation set.
-    No backpropagation happens here.
-    """
 
+
+def validate_one_epoch(model, val_loader, criterion, device):
     model.eval()
 
     running_loss = 0.0
@@ -149,15 +57,10 @@ def validate_one_epoch(model, val_loader, criterion, device):
 
     with torch.no_grad():
         for images, labels in progress_bar:
-            # images: [B, 3, 32, 32]
-            # labels: [B]
-
             images = images.to(device)
             labels = labels.to(device)
 
             logits = model(images)
-            # logits: [B, 10]
-
             loss = criterion(logits, labels)
 
             acc = calculate_accuracy(logits, labels)
@@ -176,11 +79,51 @@ def validate_one_epoch(model, val_loader, criterion, device):
     epoch_acc = running_acc / len(val_loader)
 
     return epoch_loss, epoch_acc
-def main():
-    global best_val_acc
 
-    for epoch in range(NUM_EPOCHS):
-        print(f"\nEpoch [{epoch + 1}/{NUM_EPOCHS}]")
+
+def build_model(device):
+    model = VisionTransformer(
+        image_size=cfg.IMAGE_SIZE,
+        patch_size=cfg.PATCH_SIZE,
+        in_channels=cfg.IN_CHANNELS,
+        num_classes=cfg.NUM_CLASSES,
+        embed_dim=cfg.EMBED_DIM,
+        num_layers=cfg.NUM_LAYERS,
+        num_heads=cfg.NUM_HEADS,
+        mlp_dim=cfg.MLP_DIM,
+        dropout=cfg.DROPOUT,
+    )
+
+    return model.to(device)
+
+
+def main():
+    set_seed(cfg.SEED)
+
+    device = get_device()
+    print(f"Using device: {device}")
+
+    train_loader, val_loader, _ = get_dataloaders(
+        data_dir=cfg.DATA_DIR,
+        batch_size=cfg.BATCH_SIZE,
+        val_split=cfg.VAL_SPLIT,
+        num_workers=cfg.NUM_WORKERS,
+    )
+
+    model = build_model(device)
+
+    criterion = nn.CrossEntropyLoss()
+
+    optimizer = AdamW(
+        model.parameters(),
+        lr=cfg.LEARNING_RATE,
+        weight_decay=cfg.WEIGHT_DECAY,
+    )
+
+    best_val_acc = 0.0
+
+    for epoch in range(cfg.NUM_EPOCHS):
+        print(f"\nEpoch [{epoch + 1}/{cfg.NUM_EPOCHS}]")
 
         train_loss, train_acc = train_one_epoch(
             model=model,
@@ -212,7 +155,7 @@ def main():
                 optimizer=optimizer,
                 epoch=epoch + 1,
                 best_val_acc=best_val_acc,
-                path=CHECKPOINT_PATH,
+                path=cfg.CHECKPOINT_PATH,
             )
 
             print(f"Best model saved with Val Acc: {best_val_acc:.4f}")

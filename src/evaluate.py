@@ -2,21 +2,29 @@ import torch
 import torch.nn as nn
 from tqdm import tqdm
 
+import config as cfg
 from dataset import CIFAR10_CLASSES, get_dataloaders
 from model import VisionTransformer
 from utils import get_device, load_checkpoint, plot_confusion_matrix
 
 
-BATCH_SIZE = 64
-CHECKPOINT_PATH = "checkpoints/best_model.pth"
-CONFUSION_MATRIX_PATH = "outputs/confusion_matrix/confusion_matrix.png"
+def build_model(device):
+    model = VisionTransformer(
+        image_size=cfg.IMAGE_SIZE,
+        patch_size=cfg.PATCH_SIZE,
+        in_channels=cfg.IN_CHANNELS,
+        num_classes=cfg.NUM_CLASSES,
+        embed_dim=cfg.EMBED_DIM,
+        num_layers=cfg.NUM_LAYERS,
+        num_heads=cfg.NUM_HEADS,
+        mlp_dim=cfg.MLP_DIM,
+        dropout=cfg.DROPOUT,
+    )
+
+    return model.to(device)
 
 
 def evaluate(model, test_loader, criterion, device):
-    """
-    Evaluate best model on the CIFAR-10 test set.
-    """
-
     model.eval()
 
     running_loss = 0.0
@@ -56,28 +64,20 @@ def main():
     device = get_device()
     print(f"Using device: {device}")
 
-    _, _, test_loader = get_dataloaders(batch_size=BATCH_SIZE)
-
-    model = VisionTransformer(
-        image_size=32,
-        patch_size=4,
-        in_channels=3,
-        num_classes=10,
-        embed_dim=128,
-        num_layers=4,
-        num_heads=4,
-        mlp_dim=256,
-        dropout=0.1,
+    _, _, test_loader = get_dataloaders(
+        data_dir=cfg.DATA_DIR,
+        batch_size=cfg.BATCH_SIZE,
+        val_split=cfg.VAL_SPLIT,
+        num_workers=cfg.NUM_WORKERS,
     )
 
-    model = model.to(device)
-
+    model = build_model(device)
     criterion = nn.CrossEntropyLoss()
 
     model, _, epoch, best_val_acc = load_checkpoint(
         model=model,
         optimizer=None,
-        path=CHECKPOINT_PATH,
+        path=cfg.CHECKPOINT_PATH,
         device=device,
     )
 
@@ -98,10 +98,10 @@ def main():
         y_true=y_true,
         y_pred=y_pred,
         class_names=CIFAR10_CLASSES,
-        save_path=CONFUSION_MATRIX_PATH,
+        save_path=cfg.CONFUSION_MATRIX_PATH,
     )
 
-    print(f"Confusion matrix saved to: {CONFUSION_MATRIX_PATH}")
+    print(f"Confusion matrix saved to: {cfg.CONFUSION_MATRIX_PATH}")
 
 
 if __name__ == "__main__":
