@@ -3,7 +3,8 @@ import random
 
 import numpy as np
 import torch
-
+import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
 def set_seed(seed: int = 42):
     """
@@ -70,3 +71,29 @@ def load_checkpoint(model, optimizer, path, device):
     best_val_acc = checkpoint["best_val_acc"]
 
     return model, optimizer, epoch, best_val_acc
+
+def plot_confusion_matrix(y_true, y_pred, class_names, save_path):
+    """
+    Create and save confusion matrix image.
+    """
+
+    cm = confusion_matrix(y_true, y_pred)
+
+    fig, ax = plt.subplots(figsize=(10, 10))
+
+    display = ConfusionMatrixDisplay(
+        confusion_matrix=cm,
+        display_labels=class_names,
+    )
+
+    display.plot(
+        ax=ax,
+        xticks_rotation=45,
+        cmap="Blues",
+        values_format="d",
+    )
+
+    plt.title("CIFAR-10 Confusion Matrix")
+    plt.tight_layout()
+    plt.savefig(save_path)
+    plt.close()
