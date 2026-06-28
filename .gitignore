@@ -21,3 +21,7 @@ outputs/history.csv
 .DS_Store
 Thumbs.db
 *.Zone.Identifier
+
+data/*
+!data/.gitkeep
+src/data/*
