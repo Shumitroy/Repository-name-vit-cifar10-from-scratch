@@ -16,7 +16,6 @@ CIFAR10_CLASSES = [
     "truck",
 ]
 
-
 def get_transforms(train: bool = True):
     """
     Create image transformations for CIFAR-10.
@@ -41,6 +40,7 @@ def get_transforms(train: bool = True):
 
     return transforms.Compose(
         [
+            transforms.Resize((32, 32)),
             transforms.ToTensor(),
             transforms.Normalize(
                 mean=(0.4914, 0.4822, 0.4465),
@@ -48,7 +48,6 @@ def get_transforms(train: bool = True):
             ),
         ]
     )
-
 
 def get_dataloaders(
     data_dir: str = "data",
