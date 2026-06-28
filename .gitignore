@@ -1,0 +1,44 @@
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# VS Code
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment Variables
+.env
+
+# ==========================================
+# Project Outputs
+# ==========================================
+
+# Downloaded Dataset
+data/*
+!data/.gitkeep
+
+# Saved Models
+checkpoints/*
+!checkpoints/.gitkeep
+
+# Confusion Matrix Images
+outputs/confusion_matrix/*
+!outputs/confusion_matrix/.gitkeep
+
+# Prediction Images
+outputs/sample_predictions/*
+!outputs/sample_predictions/.gitkeep
+
+# OS Files
+.DS_Store
+Thumbs.db
