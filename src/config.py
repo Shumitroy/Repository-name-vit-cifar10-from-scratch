@@ -28,7 +28,7 @@ DROPOUT = 0.1
 # Training
 # ==============================
 
-NUM_EPOCHS = 20
+NUM_EPOCHS = 5
 LEARNING_RATE = 3e-4
 WEIGHT_DECAY = 1e-4
 SEED = 42
