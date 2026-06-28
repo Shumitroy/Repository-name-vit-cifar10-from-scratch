@@ -40,3 +40,11 @@ SEED = 42
 
 CHECKPOINT_PATH = "checkpoints/best_model.pth"
 CONFUSION_MATRIX_PATH = "outputs/confusion_matrix/confusion_matrix.png"
+
+# ==============================
+# Output Files
+# ==============================
+
+HISTORY_PATH = "outputs/history.csv"
+LOSS_CURVE_PATH = "outputs/loss_curve.png"
+ACCURACY_CURVE_PATH = "outputs/accuracy_curve.png"

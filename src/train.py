@@ -6,12 +6,17 @@ from tqdm import tqdm
 import config as cfg
 from dataset import get_dataloaders
 from model import VisionTransformer
-from utils import calculate_accuracy, get_device, save_checkpoint, set_seed
+from utils import (
+    calculate_accuracy,
+    get_device,
+    save_checkpoint,
+    save_history,
+    set_seed,
+)
 
 
 def train_one_epoch(model, train_loader, criterion, optimizer, device):
     model.train()
-
     running_loss = 0.0
     running_acc = 0.0
 
@@ -49,7 +54,6 @@ def train_one_epoch(model, train_loader, criterion, optimizer, device):
 
 def validate_one_epoch(model, val_loader, criterion, device):
     model.eval()
-
     running_loss = 0.0
     running_acc = 0.0
 
@@ -111,7 +115,6 @@ def main():
     )
 
     model = build_model(device)
-
     criterion = nn.CrossEntropyLoss()
 
     optimizer = AdamW(
@@ -145,6 +148,15 @@ def main():
             f"Train Acc: {train_acc:.4f} | "
             f"Val Loss: {val_loss:.4f} | "
             f"Val Acc: {val_acc:.4f}"
+        )
+
+        save_history(
+            epoch=epoch + 1,
+            train_loss=train_loss,
+            train_acc=train_acc,
+            val_loss=val_loss,
+            val_acc=val_acc,
+            history_path=cfg.HISTORY_PATH,
         )
 
         if val_acc > best_val_acc:
