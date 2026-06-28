@@ -5,7 +5,7 @@ import numpy as np
 import torch
 import matplotlib.pyplot as plt
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
-
+import csv
 def set_seed(seed: int = 42):
     """
     Make training more reproducible.
@@ -97,3 +97,45 @@ def plot_confusion_matrix(y_true, y_pred, class_names, save_path):
     plt.tight_layout()
     plt.savefig(save_path)
     plt.close()
+
+
+
+
+def save_history(
+    epoch,
+    train_loss,
+    train_acc,
+    val_loss,
+    val_acc,
+    history_path,
+):
+    """
+    Append one epoch of training history to a CSV file.
+    """
+
+    file_exists = os.path.exists(history_path)
+
+    with open(history_path, "a", newline="") as csvfile:
+
+        writer = csv.writer(csvfile)
+
+        if not file_exists:
+            writer.writerow(
+                [
+                    "epoch",
+                    "train_loss",
+                    "train_acc",
+                    "val_loss",
+                    "val_acc",
+                ]
+            )
+
+        writer.writerow(
+            [
+                epoch,
+                train_loss,
+                train_acc,
+                val_loss,
+                val_acc,
+            ]
+        )
