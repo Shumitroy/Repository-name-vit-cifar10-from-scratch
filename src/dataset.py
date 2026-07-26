@@ -1,5 +1,5 @@
 import torch
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
 
@@ -16,14 +16,9 @@ CIFAR10_CLASSES = [
     "truck",
 ]
 
-def get_transforms(train: bool = True):
-    """
-    Create image transformations for CIFAR-10.
 
-    CIFAR-10 images are 32x32 RGB images.
-    Output tensor shape after transforms:
-        [3, 32, 32]
-    """
+def get_transforms(train: bool = True):
+    
 
     if train:
         return transforms.Compose(
@@ -49,24 +44,36 @@ def get_transforms(train: bool = True):
         ]
     )
 
+
 def get_dataloaders(
     data_dir: str = "data",
     batch_size: int = 64,
     val_split: float = 0.1,
     num_workers: int = 2,
 ):
-    """
-    Create train, validation, and test dataloaders.
+    
 
-    Returns:
-        train_loader, val_loader, test_loader
-    """
+    if not 0.0 < val_split < 1.0:
+        raise ValueError("val_split must be between 0 and 1.")
 
-    full_train_dataset = datasets.CIFAR10(
+    if batch_size <= 0:
+        raise ValueError("batch_size must be greater than 0.")
+
+    if num_workers < 0:
+        raise ValueError("num_workers cannot be negative.")
+
+    train_base_dataset = datasets.CIFAR10(
         root=data_dir,
         train=True,
         download=True,
         transform=get_transforms(train=True),
+    )
+
+    val_base_dataset = datasets.CIFAR10(
+        root=data_dir,
+        train=True,
+        download=False,
+        transform=get_transforms(train=False),
     )
 
     test_dataset = datasets.CIFAR10(
@@ -76,27 +83,27 @@ def get_dataloaders(
         transform=get_transforms(train=False),
     )
 
-    val_size = int(len(full_train_dataset) * val_split)
-    train_size = len(full_train_dataset) - val_size
+    dataset_size = len(train_base_dataset)
+    val_size = int(dataset_size * val_split)
+    train_size = dataset_size - val_size
 
-    train_dataset, val_dataset = random_split(
-        full_train_dataset,
-        [train_size, val_size],
-        generator=torch.Generator().manual_seed(42),
-    )
+    generator = torch.Generator().manual_seed(42)
+    indices = torch.randperm(dataset_size, generator=generator).tolist()
 
-    # Important:
-    # random_split keeps the original transform.
-    # So validation currently uses train transform.
-    # We fix it by assigning validation transform manually.
-    val_dataset.dataset.transform = get_transforms(train=False)
+    train_indices = indices[:train_size]
+    val_indices = indices[train_size:]
+
+    train_dataset = Subset(train_base_dataset, train_indices)
+    val_dataset = Subset(val_base_dataset, val_indices)
+
+    pin_memory = torch.cuda.is_available()
 
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
         shuffle=True,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     val_loader = DataLoader(
@@ -104,7 +111,7 @@ def get_dataloaders(
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     test_loader = DataLoader(
@@ -112,7 +119,7 @@ def get_dataloaders(
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=True,
+        pin_memory=pin_memory,
     )
 
     return train_loader, val_loader, test_loader

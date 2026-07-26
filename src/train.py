@@ -6,19 +6,15 @@ from tqdm import tqdm
 import config as cfg
 from dataset import get_dataloaders
 from model import VisionTransformer
-from utils import (
-    calculate_accuracy,
-    get_device,
-    save_checkpoint,
-    save_history,
-    set_seed,
-)
+from utils import get_device, save_checkpoint, save_history, set_seed
 
 
 def train_one_epoch(model, train_loader, criterion, optimizer, device):
     model.train()
-    running_loss = 0.0
-    running_acc = 0.0
+
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
 
     progress_bar = tqdm(train_loader, desc="Training", leave=False)
 
@@ -34,28 +30,34 @@ def train_one_epoch(model, train_loader, criterion, optimizer, device):
         loss.backward()
         optimizer.step()
 
-        acc = calculate_accuracy(logits, labels)
+        predictions = torch.argmax(logits, dim=1)
+        batch_size = labels.size(0)
 
-        running_loss += loss.item()
-        running_acc += acc
+        total_loss += loss.item() * batch_size
+        total_correct += (predictions == labels).sum().item()
+        total_samples += batch_size
+
+        batch_accuracy = (predictions == labels).float().mean().item()
 
         progress_bar.set_postfix(
             {
                 "loss": f"{loss.item():.4f}",
-                "acc": f"{acc:.4f}",
+                "acc": f"{batch_accuracy:.4f}",
             }
         )
 
-    epoch_loss = running_loss / len(train_loader)
-    epoch_acc = running_acc / len(train_loader)
+    epoch_loss = total_loss / total_samples
+    epoch_accuracy = total_correct / total_samples
 
-    return epoch_loss, epoch_acc
+    return epoch_loss, epoch_accuracy
 
 
 def validate_one_epoch(model, val_loader, criterion, device):
     model.eval()
-    running_loss = 0.0
-    running_acc = 0.0
+
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
 
     progress_bar = tqdm(val_loader, desc="Validation", leave=False)
 
@@ -67,22 +69,26 @@ def validate_one_epoch(model, val_loader, criterion, device):
             logits = model(images)
             loss = criterion(logits, labels)
 
-            acc = calculate_accuracy(logits, labels)
+            predictions = torch.argmax(logits, dim=1)
+            batch_size = labels.size(0)
 
-            running_loss += loss.item()
-            running_acc += acc
+            total_loss += loss.item() * batch_size
+            total_correct += (predictions == labels).sum().item()
+            total_samples += batch_size
+
+            batch_accuracy = (predictions == labels).float().mean().item()
 
             progress_bar.set_postfix(
                 {
                     "loss": f"{loss.item():.4f}",
-                    "acc": f"{acc:.4f}",
+                    "acc": f"{batch_accuracy:.4f}",
                 }
             )
 
-    epoch_loss = running_loss / len(val_loader)
-    epoch_acc = running_acc / len(val_loader)
+    epoch_loss = total_loss / total_samples
+    epoch_accuracy = total_correct / total_samples
 
-    return epoch_loss, epoch_acc
+    return epoch_loss, epoch_accuracy
 
 
 def build_model(device):
